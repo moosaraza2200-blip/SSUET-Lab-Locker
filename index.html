@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f9">
+  <title>SSUET Lab-to-Home Locker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    try {
+      if (localStorage.getItem("ssuet-lab-locker-theme") === "dark") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch (error) {
+      console.warn("Saved theme preference could not be loaded.", error);
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #0f172a;
+      background: #f4f6f9;
+      font-synthesis: none;
+      --green: #006838;
+      --green-dark: #00542e;
+      --green-soft: #edf7f1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      color: #edf4ef;
+      background: #111713;
+      --green: #62c98c;
+      --green-dark: #47b874;
+      --green-soft: #1d3527;
+      --text: #edf4ef;
+      --muted: #a5b1a9;
+      --border: #2b3a31;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: #f4f6f9;
+    }
+    button, input, select, textarea { font: inherit; }
+    .topbar {
+      position: relative;
+      z-index: 1;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+    .navbar {
+      display: flex;
+      width: min(1120px, calc(100% - 48px));
+      min-height: 88px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin: 0 auto;
+    }
+    .brand { display: flex; min-width: 0; align-items: center; gap: 15px; }
+    .brand-logo {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      place-items: center;
+      overflow: hidden;
+      background: transparent;
+    }
+    .brand-logo img {
+      display: block;
+      width: 48px;
+      height: 48px;
+      border: 2px solid rgba(255, 255, 255, .3);
+      border-radius: 50%;
+      background: #fff;
+      object-fit: cover;
+      padding: 4px;
+    }
+    .logo-fallback { width: 30px; height: 30px; color: var(--green); }
+    .logo-fallback svg { display: block; width: 100%; height: 100%; }
+    .brand-copy { min-width: 0; }
+    .brand-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.035em; line-height: 1.35; }
+    .brand-subtitle { margin: 4px 0 0; color: #64748b; font-size: 11px; font-weight: 500; letter-spacing: .01em; }
+    .trust-pill {
+      display: inline-flex;
+      min-height: 34px;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid #dcebe1;
+      border-radius: 999px;
+      color: #365b45;
+      background: #f5faf6;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .trust-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .navbar-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 9px; }
+    .theme-toggle {
+      display: inline-flex;
+      min-width: 38px;
+      height: 36px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      background: #fff;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color .15s, background .15s, color .15s;
+    }
+    .theme-toggle:hover { border-color: #b9c9bf; background: var(--green-soft); color: var(--green); }
+    .theme-toggle:focus-visible { outline: 3px solid rgba(0, 104, 56, .2); outline-offset: 2px; }
+    .theme-toggle svg { width: 15px; height: 15px; flex: 0 0 15px; }
+    .theme-icon-sun { display: none; }
+    :root[data-theme="dark"] .theme-icon-moon { display: none; }
+    :root[data-theme="dark"] .theme-icon-sun { display: block; }
+    .page { width: min(1040px, calc(100% - 48px)); margin: 0 auto; }
+    main { padding: 54px 0 66px; }
+    .intro { max-width: 730px; margin: 0 auto 34px; text-align: center; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 13px;
+      color: var(--green);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { width: 6px; height: 6px; border-radius: 50%; background: var(--green); content: ""; }
+    h1 { margin: 0; font-size: clamp(30px, 4vw, 40px); font-weight: 700; letter-spacing: -.055em; line-height: 1.18; }
+    .intro-copy { max-width: 570px; margin: 12px auto 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 20px; }
+    .card {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: #fff;
+      box-shadow: 0 5px 18px rgba(15, 23, 42, .045), 0 1px 2px rgba(15, 23, 42, .025);
+    }
+    .card-heading { display: flex; align-items: center; gap: 13px; margin-bottom: 24px; }
+    .step-number {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      place-items: center;
+      border: 1px solid #d4e8db;
+      border-radius: 12px;
+      color: var(--green);
+      background: var(--green-soft);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .step-label { margin: 0 0 4px; color: var(--green); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.025em; }
+    .subheading { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    label.field-label { display: block; margin: 0 0 8px; color: #334155; font-size: 11px; font-weight: 600; }
+    .optional-label { color: #778497; font-weight: 400; }
+    textarea, select, .pin-input {
+      display: block;
+      width: 100%;
+      border: 1px solid #dbe3eb;
+      border-radius: 9px;
+      outline: none;
+      color: var(--text);
+      background: #fbfcfd;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    textarea:focus, select:focus, .pin-input:focus {
+      border-color: var(--green);
+      outline: 0;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(0, 104, 56, .11);
+    }
+    textarea {
+      min-height: 172px;
+      padding: 14px;
+      resize: vertical;
+      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+    textarea::placeholder { color: #94a3b8; }
+    .field-row { margin-top: 19px; }
+    .recaptcha-container { min-height: 78px; }
+    #recaptcha-container[hidden] { display: none; }
+    select { height: 44px; padding: 0 12px; font-size: 12px; cursor: pointer; }
+    .upload-box {
+      position: relative;
+      display: flex;
+      min-height: 132px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      border: 1px dashed #b9c9bf;
+      border-radius: 10px;
+      background: #fbfdfb;
+      text-align: center;
+      transition: border-color .15s, background .15s, box-shadow .15s;
+    }
+    .upload-box:hover, .upload-box.is-dragging {
+      border-color: var(--green);
+      background: #f4faf6;
+      box-shadow: 0 0 0 3px rgba(0, 104, 56, .06);
+    }
+    .upload-box input {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .upload-icon { width: 24px; height: 24px; margin-bottom: 8px; color: var(--green); }
+    .upload-title { max-width: 100%; overflow: hidden; color: #334155; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .upload-action { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
+    .upload-hint { margin: 6px 0 0; color: #7b8797; font-size: 10px; line-height: 1.45; }
+    .button {
+      display: flex;
+      width: 100%;
+      min-height: 45px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-top: 18px;
+      padding: 0 16px;
+      border: 1px solid var(--green);
+      border-radius: 9px;
+      color: #fff;
+      background: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, box-shadow .15s, transform .15s;
+    }
+    .button:hover { border-color: var(--green-dark); background: var(--green-dark); box-shadow: 0 4px 10px rgba(0, 104, 56, .16); }
+    .button:active { transform: translateY(1px); }
+    .button:focus-visible { outline: 3px solid rgba(0, 104, 56, .2); outline-offset: 2px; }
+    .button:disabled { opacity: .65; cursor: wait; }
+    .button.secondary { border-color: #d7e5dc; color: var(--green); background: #f4faf6; }
+    .button.secondary:hover { border-color: #b8d5c3; background: #eaf5ee; box-shadow: none; }
+    .helper { margin: 11px 0 0; color: #778497; font-size: 10px; line-height: 1.55; }
+    .status { min-height: 17px; margin: 10px 0 0; color: #64748b; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+    .status.error { color: #b42332; }
+    .status.success { color: var(--green); }
+    .pin-wrap { margin-top: 9px; }
+    .pin-input {
+      height: 76px;
+      padding: 0 16px 0 .45em;
+      border: 1px solid #cbd9d0;
+      background: #f8fbf9;
+      color: #10251a;
+      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: .45em;
+      text-align: center;
+    }
+    .pin-input::placeholder { color: #a4b3a9; opacity: 1; }
+    .pin-helper { display: flex; align-items: center; gap: 6px; margin: 9px 0 0; color: #778497; font-size: 10px; }
+    .pin-helper svg { width: 13px; height: 13px; flex: 0 0 13px; color: var(--green); }
+    .retrieve-spacer { flex: 1; min-height: 26px; }
+    .retrieve-note { display: flex; align-items: flex-start; gap: 8px; margin-top: auto; padding-top: 22px; color: #778497; font-size: 10px; line-height: 1.55; }
+    .retrieve-note svg { width: 14px; height: 14px; flex: 0 0 14px; color: var(--green); }
+    .result {
+      display: none;
+      margin-top: 17px;
+      padding: 14px;
+      border: 1px solid #dce9e0;
+      border-radius: 10px;
+      background: #f7fbf8;
+    }
+    .result.visible { display: block; }
+    .result-title { margin: 0 0 10px; color: #496352; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    pre {
+      max-height: 230px;
+      overflow: auto;
+      margin: 0;
+      color: #263a2d;
+      font: 11px/1.65 "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    pre[hidden], .button[hidden], .file-info[hidden] { display: none; }
+    .file-info { margin: 0 0 10px; color: #334155; font-size: 11px; overflow-wrap: anywhere; }
+    .button.download-again { min-height: 38px; margin-top: 12px; }
+    :root[data-theme="dark"] body { background: #111713; }
+    :root[data-theme="dark"] .topbar,
+    :root[data-theme="dark"] .card {
+      border-color: #2b3a31;
+      background: #19221c;
+    }
+    :root[data-theme="dark"] .brand-subtitle,
+    :root[data-theme="dark"] .intro-copy,
+    :root[data-theme="dark"] .helper,
+    :root[data-theme="dark"] .status,
+    :root[data-theme="dark"] .pin-helper,
+    :root[data-theme="dark"] .retrieve-note,
+    :root[data-theme="dark"] footer { color: #a5b1a9; }
+    :root[data-theme="dark"] .trust-pill {
+      border-color: #355643;
+      color: #b7ddc4;
+      background: #1b2b20;
+    }
+    :root[data-theme="dark"] .step-number {
+      border-color: #355643;
+      color: #75d49a;
+      background: #1d3527;
+    }
+    :root[data-theme="dark"] label.field-label,
+    :root[data-theme="dark"] .upload-title,
+    :root[data-theme="dark"] .file-info { color: #d1dbd4; }
+    :root[data-theme="dark"] .optional-label { color: #96a39a; }
+    :root[data-theme="dark"] textarea,
+    :root[data-theme="dark"] select,
+    :root[data-theme="dark"] .pin-input {
+      border-color: #3a4b40;
+      color: #edf4ef;
+      background: #131b16;
+    }
+    :root[data-theme="dark"] textarea:focus,
+    :root[data-theme="dark"] select:focus,
+    :root[data-theme="dark"] .pin-input:focus { background: #101812; }
+    :root[data-theme="dark"] textarea::placeholder { color: #7d8d82; }
+    :root[data-theme="dark"] .upload-box {
+      border-color: #476653;
+      background: #151f19;
+    }
+    :root[data-theme="dark"] .upload-box:hover,
+    :root[data-theme="dark"] .upload-box.is-dragging { background: #1b2a20; }
+    :root[data-theme="dark"] .upload-hint { color: #96a39a; }
+    :root[data-theme="dark"] .button:not(.secondary) { color: #0c1710; }
+    :root[data-theme="dark"] .button.secondary {
+      border-color: #355643;
+      color: #8cdaaa;
+      background: #1d3527;
+    }
+    :root[data-theme="dark"] .button.secondary:hover { background: #254432; }
+    :root[data-theme="dark"] .status.error { color: #ff9a9a; }
+    :root[data-theme="dark"] .pin-input { border-color: #476653; background: #142019; }
+    :root[data-theme="dark"] .pin-input::placeholder { color: #718578; }
+    :root[data-theme="dark"] .result {
+      border-color: #355643;
+      background: #16231a;
+    }
+    :root[data-theme="dark"] .result-title { color: #a9cfb5; }
+    :root[data-theme="dark"] pre { color: #d4e8da; }
+    :root[data-theme="dark"] .theme-toggle {
+      border-color: #3a4b40;
+      color: #edf4ef;
+      background: #19221c;
+    }
+    :root[data-theme="dark"] .theme-toggle:hover { border-color: #476653; background: #1d3527; }
+    :root[data-theme="dark"] footer { border-color: #2b3a31; }
+    footer {
+      padding: 18px 24px 24px;
+      border-top: 1px solid var(--border);
+      color: #778497;
+      text-align: center;
+      font-size: 10px;
+    }
+    @media (max-width: 760px) {
+      .navbar, .page { width: min(100% - 32px, 560px); }
+      .navbar { min-height: 78px; gap: 12px; }
+      .brand { gap: 10px; }
+      .brand-logo { width: 48px; height: 48px; flex-basis: 48px; }
+      .brand-title { font-size: 14px; }
+      .brand-subtitle { max-width: 310px; font-size: 9px; }
+      .trust-pill { min-height: 30px; padding: 0 9px; font-size: 9px; }
+      .trust-by, .theme-label { display: none; }
+      .navbar-actions { gap: 7px; }
+      .theme-toggle { width: 34px; min-width: 34px; height: 32px; padding: 0; }
+      main { padding: 42px 0 48px; }
+      .intro { margin-bottom: 27px; }
+      .cards { grid-template-columns: 1fr; gap: 15px; }
+      .card { padding: 23px; }
+      .retrieve-spacer { min-height: 10px; }
+    }
+    @media (max-width: 520px) {
+      .navbar { width: calc(100% - 28px); min-height: 72px; align-items: center; }
+      .brand { gap: 9px; }
+      .brand-logo { width: 48px; height: 48px; flex-basis: 48px; }
+      .brand-title { font-size: 12px; }
+      .brand-subtitle { max-width: 215px; font-size: 8px; }
+      .trust-pill { width: 28px; min-width: 28px; height: 28px; justify-content: center; overflow: hidden; padding: 0; font-size: 0; }
+      .trust-dot { width: 8px; height: 8px; flex: 0 0 8px; }
+      .theme-toggle { width: 30px; min-width: 30px; height: 30px; }
+      .page { width: calc(100% - 28px); }
+      main { padding: 36px 0 42px; }
+      .intro { margin-bottom: 23px; text-align: left; }
+      h1 { font-size: 31px; }
+      .intro-copy { margin-left: 0; font-size: 12px; }
+      .card { padding: 20px; }
+      .pin-input { height: 68px; font-size: 28px; }
+    }
+    @media (max-width: 370px) {
+      .recaptcha-container { width: 250px; height: 64px; min-height: 64px; overflow: hidden; }
+      #recaptcha-widget { transform: scale(.82); transform-origin: top left; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="navbar" aria-label="University portal">
+      <div class="brand">
+        <div class="brand-logo">
+          <img src="ssuet-logo.png" alt="SSUET Logo" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+          <span class="logo-fallback" aria-hidden="true" hidden>
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M20 3.5 34 9v9.2c0 8.3-5.8 14.7-14 18.3C11.8 32.9 6 26.5 6 18.2V9l14-5.5Z" fill="currentColor" opacity=".12"/>
+              <path d="M20 3.5 34 9v9.2c0 8.3-5.8 14.7-14 18.3C11.8 32.9 6 26.5 6 18.2V9l14-5.5Z" stroke="currentColor" stroke-width="2"/>
+              <path d="m13 20 4.5 4.5L27 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+        <div class="brand-copy">
+          <p class="brand-title">SSUET Lab-to-Home Locker</p>
+          <p class="brand-subtitle">Sir Syed University of Engineering &amp; Technology</p>
+        </div>
+      </div>
+      <div class="navbar-actions">
+        <div class="trust-pill"><span class="trust-dot" aria-hidden="true"></span><span>End-to-End Encrypted</span><span class="trust-by">&bull; Built by Moosa Raza</span></div>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch to dark theme">
+          <svg class="theme-icon-moon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M16.2 12.5A7.1 7.1 0 0 1 7.5 3.8a7.3 7.3 0 1 0 8.7 8.7Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <svg class="theme-icon-sun" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.3" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 1.8v1.5m0 13.4v1.5M18.2 10h-1.5M3.3 10H1.8m14-5.8-1.1 1.1M5.3 14.7l-1.1 1.1m11.6 0-1.1-1.1M5.3 5.3 4.2 4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span class="theme-label">Dark mode</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+  <main class="page">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="eyebrow">Lab-to-home workspace</div>
+      <h1 id="page-title">Your work, ready when you are.</h1>
+      <p class="intro-copy">Move code and files between the university lab and home with a temporary six-digit PIN. No account needed; your work expires automatically.</p>
+    </section>
+    <section class="cards" aria-label="Create or retrieve a locker">
+      <article class="card">
+        <div class="card-heading">
+          <span class="step-number" aria-hidden="true">1</span>
+          <div>
+            <p class="step-label">Step 1: Deposit in Lab</p>
+            <h2>Save your work</h2>
+            <div class="subheading">Paste a snippet, add a file, or include both.</div>
+          </div>
+        </div>
+        <form id="create-form">
+          <label class="field-label" for="code">Code or notes <span class="optional-label">(optional)</span></label>
+          <textarea id="code" name="code" placeholder="// Paste your code here..." spellcheck="false"></textarea>
+          <div class="field-row">
+            <label class="field-label" for="file">Attach a file <span class="optional-label">(optional)</span></label>
+            <label class="upload-box" id="upload-box" for="file">
+              <input id="file" name="file" type="file" aria-describedby="file-help">
+              <svg class="upload-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="upload-title" id="upload-title">Drop a file here or <span class="upload-action">browse</span></span>
+              <p class="upload-hint" id="file-help">PDF, DOCX, images, ZIP, and more &bull; Maximum 10 MB</p>
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="expiry">Keep in locker for</label>
+            <select id="expiry" name="expiryMinutes">
+              <option value="30">30 Minutes</option>
+              <option value="60">1 Hour</option>
+              <option value="180">3 Hours</option>
+            </select>
+          </div>
+          <div class="field-row recaptcha-container" id="recaptcha-container" hidden>
+            <div id="recaptcha-widget" data-sitekey="6LcieEUuAAAAAJfNdgjy_gGuVyLi-5SloyLxhmUS"></div>
+          </div>
+          <button class="button" type="submit">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M10 2.5v15M2.5 10h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            Generate 6-Digit PIN
+          </button>
+          <p class="helper">Your code and file are removed automatically when the timer runs out.</p>
+          <p class="status" id="create-status" role="status" aria-live="polite"></p>
+        </form>
+      </article>
+      <article class="card">
+        <div class="card-heading">
+          <span class="step-number" aria-hidden="true">2</span>
+          <div>
+            <p class="step-label">Step 2: Retrieve at Home</p>
+            <h2>Pick up your work</h2>
+            <div class="subheading">Enter the PIN you created in the lab.</div>
+          </div>
+        </div>
+        <form id="retrieve-form">
+          <div class="pin-wrap">
+            <label class="field-label" for="pin">Your six-digit PIN</label>
+            <input class="pin-input" id="pin" name="pin" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-describedby="pin-help" required>
+            <p class="pin-helper" id="pin-help">
+              <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M8 1.5 13.5 3.7v3.7c0 3.3-2.3 5.8-5.5 7.1C4.8 13.2 2.5 10.7 2.5 7.4V3.7L8 1.5Z" stroke="currentColor" stroke-width="1.3"/>
+                <path d="m5.5 7.8 1.6 1.6 3.5-3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              PINs are available until their expiry time.
+            </p>
+          </div>
+          <div class="retrieve-spacer"></div>
+          <button class="button secondary" type="submit">
+            Get My Work
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M3.5 10h13m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <p class="status" id="retrieve-status" role="status" aria-live="polite"></p>
+        </form>
+        <div class="result" id="result" aria-live="polite">
+          <p class="result-title">Your saved work</p>
+          <p class="file-info" id="file-info" hidden></p>
+          <pre id="result-code" hidden></pre>
+          <button class="button secondary download-again" id="download-again" type="button" hidden>Download Again</button>
+        </div>
+        <div class="retrieve-note">
+          <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M8 1.5 13.5 3.7v3.7c0 3.3-2.3 5.8-5.5 7.1C4.8 13.2 2.5 10.7 2.5 7.4V3.7L8 1.5Z" stroke="currentColor" stroke-width="1.3"/>
+            <path d="m5.5 7.8 1.6 1.6 3.5-3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Attached files download automatically after lookup. Use Download Again if you need another copy.</span>
+        </div>
+      </article>
+    </section>
+  </main>
+  <footer>Sir Syed University of Engineering &amp; Technology &nbsp;&bull;&nbsp; Temporary access that expires automatically</footer>
+  <script>
+    const themeToggle = document.querySelector("#theme-toggle");
+    const themeLabel = themeToggle.querySelector(".theme-label");
+
+    function applyTheme(theme, persist = false) {
+      const isDark = theme === "dark";
+      document.documentElement.dataset.theme = isDark ? "dark" : "light";
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+      themeToggle.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} theme`);
+      themeToggle.title = `Switch to ${isDark ? "light" : "dark"} theme`;
+      themeLabel.textContent = isDark ? "Light mode" : "Dark mode";
+      document.querySelector('meta[name="theme-color"]').content = isDark ? "#111713" : "#f4f6f9";
+
+      if (persist) {
+        try {
+          localStorage.setItem("ssuet-lab-locker-theme", isDark ? "dark" : "light");
+        } catch (error) {
+          console.warn("Theme preference could not be saved.", error);
+        }
+      }
+    }
+
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    themeToggle.addEventListener("click", () => {
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+    });
+
+    const createForm = document.querySelector("#create-form");
+    const createStatus = document.querySelector("#create-status");
+    const recaptchaContainer = document.querySelector("#recaptcha-container");
+    const recaptchaWidget = document.querySelector("#recaptcha-widget");
+    const retrieveForm = document.querySelector("#retrieve-form");
+    const retrieveStatus = document.querySelector("#retrieve-status");
+    const result = document.querySelector("#result");
+    const fileInput = document.querySelector("#file");
+    const fileInfo = document.querySelector("#file-info");
+    const uploadBox = document.querySelector("#upload-box");
+    const uploadTitle = document.querySelector("#upload-title");
+    const downloadAgain = document.querySelector("#download-again");
+    let recaptchaEnabled = false;
+    let recaptchaWidgetId = null;
+    let recaptchaLoadError = null;
+    let retrievedPin = "";
+    let retrievedKey = null;
+    let retrievedFileMetadata = null;
+
+    function showStatus(element, message, kind) {
+      element.textContent = message;
+      element.className = `status${kind ? ` ${kind}` : ""}`;
+    }
+
+    async function configureRecaptcha() {
+      const response = await fetch("/api/config");
+      const config = await response.json();
+      if (!response.ok) throw new Error(config.error || "Could not load security settings.");
+      if (!config.recaptchaEnabled) return;
+
+      recaptchaEnabled = true;
+      recaptchaContainer.hidden = false;
+      const script = document.createElement("script");
+      script.src = "https://www.google.com/recaptcha/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      await new Promise((resolve, reject) => {
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Google reCAPTCHA could not be loaded."));
+        document.head.appendChild(script);
+      });
+
+      if (!window.grecaptcha) {
+        throw new Error("Google reCAPTCHA did not initialize.");
+      }
+      recaptchaWidgetId = window.grecaptcha.render(recaptchaWidget, {
+        sitekey: recaptchaWidget.dataset.sitekey
+      });
+    }
+
+    configureRecaptcha().catch((error) => {
+      recaptchaLoadError = error;
+      console.error("Could not initialize reCAPTCHA:", error);
+      showStatus(createStatus, "reCAPTCHA could not be loaded. Refresh and try again.", "error");
+    });
+
+    function requireSecureCrypto() {
+      if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) {
+        throw new Error("End-to-end encryption requires HTTPS or localhost in a supported browser.");
+      }
+    }
+
+    function bytesToBase64(bytes) {
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      return btoa(binary);
+    }
+
+    function base64ToBytes(value) {
+      const binary = atob(value);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      return bytes;
+    }
+
+    async function deriveLockerKey(pin, salt) {
+      requireSecureCrypto();
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(pin),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: base64ToBytes(salt),
+          iterations: 600000,
+          hash: "SHA-256"
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptBytes(key, plaintext) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        plaintext
+      ));
+      const encrypted = new Uint8Array(iv.length + ciphertext.length);
+      encrypted.set(iv);
+      encrypted.set(ciphertext, iv.length);
+      return encrypted;
+    }
+
+    async function decryptBytes(key, encrypted) {
+      if (encrypted.length < 28) {
+        throw new Error("Encrypted data is incomplete.");
+      }
+      try {
+        return new Uint8Array(await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: encrypted.subarray(0, 12) },
+          key,
+          encrypted.subarray(12)
+        ));
+      } catch (error) {
+        console.error("AES-GCM decryption failed:", error);
+        throw new Error("Could not decrypt the saved work. Check the PIN and try again.");
+      }
+    }
+
+    async function encryptText(key, value) {
+      return bytesToBase64(await encryptBytes(key, new TextEncoder().encode(value)));
+    }
+
+    async function decryptText(key, value) {
+      try {
+        return new TextDecoder().decode(await decryptBytes(key, base64ToBytes(value)));
+      } catch (error) {
+        if (error instanceof Error && error.message.startsWith("Could not decrypt")) throw error;
+        console.error("Encrypted text could not be decoded:", error);
+        throw new Error("Could not decrypt the saved work. Check the PIN and try again.");
+      }
+    }
+
+    createForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const code = document.querySelector("#code").value;
+      const file = fileInput.files[0];
+      if (!code.trim() && !file) {
+        showStatus(createStatus, "Paste code or attach a file before creating a PIN.", "error");
+        return;
+      }
+      if (file && file.size > 10 * 1024 * 1024) {
+        showStatus(createStatus, "Files must be 10 MB or smaller.", "error");
+        return;
+      }
+      let recaptchaToken = "";
+      if (recaptchaEnabled) {
+        if (recaptchaWidgetId === null || !window.grecaptcha) {
+          showStatus(createStatus, recaptchaLoadError ? "reCAPTCHA could not be loaded. Refresh and try again." : "reCAPTCHA is still loading. Please wait.", "error");
+          return;
+        }
+        recaptchaToken = window.grecaptcha.getResponse(recaptchaWidgetId);
+        if (!recaptchaToken) {
+          showStatus(createStatus, "Complete the reCAPTCHA check before generating a PIN.", "error");
+          return;
+        }
+      }
+      const button = createForm.querySelector("button");
+      button.disabled = true;
+      showStatus(createStatus, "Reserving a PIN…");
+      try {
+        requireSecureCrypto();
+        const reservationResponse = await fetch("/api/lock/reserve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ recaptchaToken })
+        });
+        const reservationData = await reservationResponse.json();
+        if (!reservationResponse.ok) {
+          throw new Error(reservationData.error || "Could not reserve a PIN.");
+        }
+
+        showStatus(createStatus, "Encrypting your work in this browser…");
+        const key = await deriveLockerKey(reservationData.pin, reservationData.salt);
+        const encryptedCode = await encryptText(key, code);
+        const fileMetadata = file ? JSON.stringify({ name: file.name, type: file.type }) : "";
+        const encryptedFileMetadata = await encryptText(key, fileMetadata);
+        const formData = new FormData();
+        formData.append("pin", reservationData.pin);
+        formData.append("code", encryptedCode);
+        formData.append("fileMetadata", encryptedFileMetadata);
+        formData.append("expiryMinutes", document.querySelector("#expiry").value);
+        if (file) {
+          const encryptedFile = await encryptBytes(key, new Uint8Array(await file.arrayBuffer()));
+          formData.append("file", new Blob([encryptedFile], { type: "application/octet-stream" }), "encrypted.bin");
+        }
+        showStatus(createStatus, "Saving encrypted work…");
+        const response = await fetch("/api/lock", {
+          method: "POST",
+          body: formData
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not create a PIN.");
+        const fileMessage = file ? " Your file is encrypted and attached." : "";
+        showStatus(createStatus, `Your PIN is ${reservationData.pin}. Keep it safe; it expires ${new Date(data.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${fileMessage}`, "success");
+        document.querySelector("#pin").value = reservationData.pin;
+      } catch (error) {
+        showStatus(createStatus, error.message || "Could not reach the locker. Please try again.", "error");
+      } finally {
+        if (recaptchaEnabled && recaptchaWidgetId !== null && window.grecaptcha) {
+          window.grecaptcha.reset(recaptchaWidgetId);
+        }
+        button.disabled = false;
+      }
+    });
+
+    retrieveForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = retrieveForm.querySelector("button");
+      button.disabled = true;
+      result.classList.remove("visible");
+      downloadAgain.hidden = true;
+      fileInfo.hidden = true;
+      document.querySelector("#result-code").hidden = true;
+      retrievedPin = "";
+      retrievedKey = null;
+      retrievedFileMetadata = null;
+      showStatus(retrieveStatus, "Looking up your code…");
+      try {
+        const pin = document.querySelector("#pin").value;
+        const response = await fetch(`/api/lock/${encodeURIComponent(pin)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not retrieve that code.");
+
+        const key = await deriveLockerKey(pin, data.salt);
+        const decryptedCode = await decryptText(key, data.code);
+        const decryptedMetadata = await decryptText(key, data.fileMetadata);
+        let metadata = null;
+        if (decryptedMetadata) {
+          try {
+            metadata = JSON.parse(decryptedMetadata);
+          } catch (error) {
+            console.error("Encrypted file metadata is invalid:", error);
+            throw new Error("The encrypted file details could not be read.");
+          }
+          if (!metadata || typeof metadata.name !== "string" || !metadata.name) {
+            throw new Error("The encrypted file details are incomplete.");
+          }
+        }
+        if (Boolean(data.hasFile) !== Boolean(metadata)) {
+          throw new Error("The saved file details do not match the encrypted content.");
+        }
+
+        retrievedPin = pin;
+        retrievedKey = key;
+        retrievedFileMetadata = metadata;
+        const codeOutput = document.querySelector("#result-code");
+        codeOutput.textContent = decryptedCode;
+        codeOutput.hidden = !decryptedCode;
+        if (metadata) {
+          fileInfo.textContent = `Attached file: ${metadata.name}`;
+          fileInfo.hidden = false;
+          downloadAgain.hidden = false;
+        }
+        result.classList.add("visible");
+        if (metadata) {
+          await triggerFileDownload(pin, metadata, key);
+        }
+        showStatus(retrieveStatus, metadata ? "Work decrypted; your file download has started." : "Work decrypted successfully.", "success");
+      } catch (error) {
+        showStatus(retrieveStatus, error.message || "Could not reach the locker. Please try again.", "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    async function triggerFileDownload(pin, metadata, key) {
+      const response = await fetch(`/api/lock/${encodeURIComponent(pin)}/file`);
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Could not download the encrypted file.");
+      }
+
+      const encryptedFile = new Uint8Array(await response.arrayBuffer());
+      const fileBytes = await decryptBytes(key, encryptedFile);
+      const blob = new Blob([fileBytes], { type: metadata.type || "application/octet-stream" });
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = metadata.name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+    }
+
+    downloadAgain.addEventListener("click", async () => {
+      if (!retrievedPin || !retrievedKey || !retrievedFileMetadata) return;
+      try {
+        await triggerFileDownload(retrievedPin, retrievedFileMetadata, retrievedKey);
+      } catch (error) {
+        showStatus(retrieveStatus, error.message || "Could not download the file again.", "error");
+      }
+    });
+
+    function updateSelectedFile() {
+      const file = fileInput.files[0];
+      if (file && file.size > 10 * 1024 * 1024) {
+        uploadTitle.textContent = file.name;
+        showStatus(createStatus, "Files must be 10 MB or smaller.", "error");
+      } else if (file) {
+        uploadTitle.textContent = file.name;
+        showStatus(createStatus, `${file.name} selected.`, "");
+      } else {
+        uploadTitle.innerHTML = 'Drop a file here or <span class="upload-action">browse</span>';
+        showStatus(createStatus, "");
+      }
+    }
+
+    fileInput.addEventListener("change", updateSelectedFile);
+
+    ["dragenter", "dragover"].forEach((eventName) => {
+      uploadBox.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        uploadBox.classList.add("is-dragging");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      uploadBox.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        uploadBox.classList.remove("is-dragging");
+      });
+    });
+
+    uploadBox.addEventListener("drop", (event) => {
+      if (!event.dataTransfer.files.length) return;
+      fileInput.files = event.dataTransfer.files;
+      fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    document.querySelector("#pin").addEventListener("input", (event) => {
+      event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
+    });
+  </script>
+</body>
+</html>
