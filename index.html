@@ -680,7 +680,7 @@
       try {
         const QRCode = await loadQrCodeLibrary();
         new QRCode(generatedQrCode, {
-          text: "https://moosaraza.tech",
+          text: directUrl.toString(),
           width: 96,
           height: 96,
           colorDark: "#006838",
