@@ -585,7 +585,6 @@
 
     const createForm = document.querySelector("#create-form");
     const createStatus = document.querySelector("#create-status");
-    const recaptchaWidget = document.querySelector("#recaptcha-widget");
     const retrieveForm = document.querySelector("#retrieve-form");
     const retrieveStatus = document.querySelector("#retrieve-status");
     const result = document.querySelector("#result");
@@ -605,31 +604,28 @@
       element.className = `status${kind ? ` ${kind}` : ""}`;
     }
 
-    async function configureRecaptcha() {
-      const script = document.createElement("script");
-      script.src = "https://www.google.com/recaptcha/api.js?render=explicit";
-      script.async = true;
-      script.defer = true;
-      const scriptLoaded = new Promise((resolve, reject) => {
-        script.onload = resolve;
-        script.onerror = () => reject(new Error("Google reCAPTCHA could not be loaded."));
-        document.head.appendChild(script);
-      });
-
-      await scriptLoaded;
-      if (!window.grecaptcha) {
-        throw new Error("Google reCAPTCHA did not initialize.");
+    window.onRecaptchaLoad = function () {
+      try {
+        recaptchaWidgetId = window.grecaptcha.render("recaptcha-widget", {
+          sitekey: "6LcieEUuAAAAAJfNdgjy_gGuVyLi-5SloyLxhmUS"
+        });
+      } catch (error) {
+        recaptchaLoadError = error;
+        console.error("Could not render reCAPTCHA:", error);
+        showStatus(createStatus, "reCAPTCHA could not be rendered. Refresh and try again.", "error");
       }
-      recaptchaWidgetId = window.grecaptcha.render(recaptchaWidget, {
-        sitekey: recaptchaWidget.dataset.sitekey
-      });
-    }
+    };
 
-    configureRecaptcha().catch((error) => {
-      recaptchaLoadError = error;
-      console.error("Could not initialize reCAPTCHA:", error);
-      showStatus(createStatus, "reCAPTCHA could not be loaded. Refresh and try again.", "error");
-    });
+    const recaptchaScript = document.createElement("script");
+    recaptchaScript.src = "https://www.recaptcha.net/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit";
+    recaptchaScript.async = true;
+    recaptchaScript.defer = true;
+    recaptchaScript.onerror = () => {
+      recaptchaLoadError = new Error("Google reCAPTCHA could not be loaded.");
+      console.error("Could not load the reCAPTCHA script.", recaptchaLoadError);
+      showStatus(createStatus, "reCAPTCHA could not be loaded. Check your connection and try again.", "error");
+    };
+    document.head.appendChild(recaptchaScript);
 
     function requireSecureCrypto() {
       if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) {
