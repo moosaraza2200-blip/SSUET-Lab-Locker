@@ -14,12 +14,7 @@ const reservationLifetime = 5 * 60 * 1000;
 const maxEncryptedFileSize = 10 * 1024 * 1024 + 28;
 
 if (!process.env.RECAPTCHA_SECRET_KEY) {
-  const message = "RECAPTCHA_SECRET_KEY is not set.";
-  if (process.env.NODE_ENV === "production") {
-    console.error(`${message} PIN creation will fail closed.`);
-  } else {
-    console.warn(`${message} reCAPTCHA verification is disabled for local development.`);
-  }
+  console.warn("RECAPTCHA_SECRET_KEY is not set; server-side reCAPTCHA verification is disabled.");
 }
 
 fs.mkdirSync(uploadDirectory, { recursive: true });
@@ -47,8 +42,7 @@ app.use((req, res, next) => {
 });
 
 app.get("/api/config", (req, res) => {
-  const recaptchaEnabled = Boolean(process.env.RECAPTCHA_SECRET_KEY)
-    || process.env.NODE_ENV === "production";
+  const recaptchaEnabled = Boolean(process.env.RECAPTCHA_SECRET_KEY);
   return res.json({ recaptchaEnabled });
 });
 
@@ -110,9 +104,7 @@ function parseUpload(req, res, next) {
 async function verifyRecaptcha(token) {
   const secret = process.env.RECAPTCHA_SECRET_KEY;
   if (!secret) {
-    return process.env.NODE_ENV === "production"
-      ? { valid: false, unavailable: true }
-      : { valid: true, unavailable: false };
+    return { valid: true, unavailable: false };
   }
   if (typeof token !== "string" || !token) {
     return { valid: false, unavailable: false };
