@@ -594,7 +594,6 @@
     const uploadBox = document.querySelector("#upload-box");
     const uploadTitle = document.querySelector("#upload-title");
     const downloadAgain = document.querySelector("#download-again");
-    let recaptchaEnabled = false;
     let recaptchaWidgetId = null;
     let recaptchaLoadError = null;
     let retrievedPin = "";
@@ -617,16 +616,6 @@
         document.head.appendChild(script);
       });
 
-      try {
-        const response = await fetch("/api/config");
-        const config = await response.json();
-        if (!response.ok) throw new Error(config.error || "Could not load security settings.");
-        recaptchaEnabled = Boolean(config.recaptchaEnabled);
-      } catch (error) {
-        recaptchaEnabled = true;
-        console.error("Could not load reCAPTCHA settings; requiring the checkbox.", error);
-      }
-
       await scriptLoaded;
       if (!window.grecaptcha) {
         throw new Error("Google reCAPTCHA did not initialize.");
@@ -639,9 +628,7 @@
     configureRecaptcha().catch((error) => {
       recaptchaLoadError = error;
       console.error("Could not initialize reCAPTCHA:", error);
-      if (recaptchaEnabled) {
-        showStatus(createStatus, "reCAPTCHA could not be loaded. Refresh and try again.", "error");
-      }
+      showStatus(createStatus, "reCAPTCHA could not be loaded. Refresh and try again.", "error");
     });
 
     function requireSecureCrypto() {
@@ -745,17 +732,14 @@
         showStatus(createStatus, "Files must be 10 MB or smaller.", "error");
         return;
       }
-      let recaptchaToken = "";
-      if (recaptchaEnabled) {
-        if (recaptchaWidgetId === null || !window.grecaptcha) {
-          showStatus(createStatus, recaptchaLoadError ? "reCAPTCHA could not be loaded. Refresh and try again." : "reCAPTCHA is still loading. Please wait.", "error");
-          return;
-        }
-        recaptchaToken = window.grecaptcha.getResponse(recaptchaWidgetId);
-        if (!recaptchaToken) {
-          showStatus(createStatus, "Complete the reCAPTCHA check before generating a PIN.", "error");
-          return;
-        }
+      if (recaptchaWidgetId === null || !window.grecaptcha) {
+        showStatus(createStatus, recaptchaLoadError ? "reCAPTCHA could not be loaded. Refresh and try again." : "reCAPTCHA is still loading. Please wait.", "error");
+        return;
+      }
+      const recaptchaToken = window.grecaptcha.getResponse(recaptchaWidgetId);
+      if (!recaptchaToken) {
+        showStatus(createStatus, "Complete the reCAPTCHA check before generating a PIN.", "error");
+        return;
       }
       const button = createForm.querySelector("button");
       button.disabled = true;
@@ -799,7 +783,7 @@
       } catch (error) {
         showStatus(createStatus, error.message || "Could not reach the locker. Please try again.", "error");
       } finally {
-        if (recaptchaEnabled && recaptchaWidgetId !== null && window.grecaptcha) {
+        if (recaptchaWidgetId !== null && window.grecaptcha) {
           window.grecaptcha.reset(recaptchaWidgetId);
         }
         button.disabled = false;
