@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f6f9">
   <title>SSUET Lab-to-Home Locker</title>
+  <link rel="icon" type="image/png" href="ssuet-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -152,7 +153,7 @@
       display: flex;
       min-width: 0;
       flex-direction: column;
-      padding: 28px;
+      padding: 24px;
       border: 1px solid var(--border);
       border-radius: 15px;
       background: #fff;
@@ -194,7 +195,7 @@
       box-shadow: 0 0 0 3px rgba(0, 104, 56, .11);
     }
     textarea {
-      min-height: 172px;
+      min-height: 120px;
       padding: 14px;
       resize: vertical;
       font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
@@ -208,7 +209,7 @@
     .upload-box {
       position: relative;
       display: flex;
-      min-height: 132px;
+      min-height: 96px;
       flex-direction: column;
       align-items: center;
       justify-content: center;
@@ -265,6 +266,31 @@
     .status { min-height: 17px; margin: 10px 0 0; color: #64748b; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
     .status.error { color: #b42332; }
     .status.success { color: var(--green); }
+    .generated-pin-result {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid #dce9e0;
+      border-radius: 10px;
+      background: #f7fbf8;
+    }
+    .generated-pin-result[hidden] { display: none; }
+    .generated-qr-code {
+      display: grid;
+      width: 104px;
+      height: 104px;
+      flex: 0 0 104px;
+      place-items: center;
+      padding: 4px;
+      border-radius: 7px;
+      background: #fff;
+    }
+    .generated-qr-code img, .generated-qr-code canvas { display: block; max-width: 100%; }
+    .generated-pin-copy { min-width: 0; }
+    .generated-pin-label { margin: 0 0 6px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .generated-direct-link { color: var(--green); font-size: 11px; font-weight: 700; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 2px; }
     .pin-wrap { margin-top: 9px; }
     .pin-input {
       height: 76px;
@@ -306,6 +332,7 @@
     pre[hidden], .button[hidden], .file-info[hidden] { display: none; }
     .file-info { margin: 0 0 10px; color: #334155; font-size: 11px; overflow-wrap: anywhere; }
     .button.download-again { min-height: 38px; margin-top: 12px; }
+    .button.copy-code { min-height: 34px; margin: 0 0 10px; }
     :root[data-theme="dark"] body { background: #111713; }
     :root[data-theme="dark"] .topbar,
     :root[data-theme="dark"] .card {
@@ -362,6 +389,10 @@
     :root[data-theme="dark"] .pin-input { border-color: #476653; background: #142019; }
     :root[data-theme="dark"] .pin-input::placeholder { color: #718578; }
     :root[data-theme="dark"] .result {
+      border-color: #355643;
+      background: #16231a;
+    }
+    :root[data-theme="dark"] .generated-pin-result {
       border-color: #355643;
       background: #16231a;
     }
@@ -505,6 +536,13 @@
             </svg>
             Generate 6-Digit PIN
           </button>
+          <div class="generated-pin-result" id="generated-pin-result" hidden>
+            <div class="generated-qr-code" id="generated-qr-code" aria-label="QR code for https://moosaraza.tech"></div>
+            <div class="generated-pin-copy">
+              <p class="generated-pin-label">Scan to visit the locker or open your direct link.</p>
+              <a class="generated-direct-link" id="generated-direct-link">Open locker with this PIN</a>
+            </div>
+          </div>
           <p class="helper">Your code and file are removed automatically when the timer runs out.</p>
           <p class="status" id="create-status" role="status" aria-live="polite"></p>
         </form>
@@ -542,6 +580,7 @@
         <div class="result" id="result" aria-live="polite">
           <p class="result-title">Your saved work</p>
           <p class="file-info" id="file-info" hidden></p>
+          <button class="button secondary copy-code" id="copy-code" type="button" hidden>Copy Code</button>
           <pre id="result-code" hidden></pre>
           <button class="button secondary download-again" id="download-again" type="button" hidden>Download Again</button>
         </div>
@@ -585,9 +624,14 @@
 
     const createForm = document.querySelector("#create-form");
     const createStatus = document.querySelector("#create-status");
+    const generatedPinResult = document.querySelector("#generated-pin-result");
+    const generatedQrCode = document.querySelector("#generated-qr-code");
+    const generatedDirectLink = document.querySelector("#generated-direct-link");
     const retrieveForm = document.querySelector("#retrieve-form");
     const retrieveStatus = document.querySelector("#retrieve-status");
     const result = document.querySelector("#result");
+    const resultCode = document.querySelector("#result-code");
+    const copyCodeButton = document.querySelector("#copy-code");
     const fileInput = document.querySelector("#file");
     const fileInfo = document.querySelector("#file-info");
     const uploadBox = document.querySelector("#upload-box");
@@ -598,10 +642,55 @@
     let retrievedPin = "";
     let retrievedKey = null;
     let retrievedFileMetadata = null;
+    let qrCodeLibraryPromise = null;
+    let copyResetTimer = null;
 
     function showStatus(element, message, kind) {
       element.textContent = message;
       element.className = `status${kind ? ` ${kind}` : ""}`;
+    }
+
+    function loadQrCodeLibrary() {
+      if (window.QRCode) return Promise.resolve(window.QRCode);
+      if (!qrCodeLibraryPromise) {
+        qrCodeLibraryPromise = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+          script.async = true;
+          script.onload = () => {
+            if (window.QRCode) resolve(window.QRCode);
+            else reject(new Error("QR code library did not initialize."));
+          };
+          script.onerror = () => reject(new Error("QR code library could not be loaded."));
+          document.head.appendChild(script);
+        }).catch((error) => {
+          qrCodeLibraryPromise = null;
+          throw error;
+        });
+      }
+      return qrCodeLibraryPromise;
+    }
+
+    async function showGeneratedPin(pin) {
+      const directUrl = new URL("https://moosaraza.tech/");
+      directUrl.searchParams.set("pin", pin);
+      generatedDirectLink.href = directUrl.toString();
+      generatedPinResult.hidden = false;
+      generatedQrCode.replaceChildren();
+      try {
+        const QRCode = await loadQrCodeLibrary();
+        new QRCode(generatedQrCode, {
+          text: "https://moosaraza.tech",
+          width: 96,
+          height: 96,
+          colorDark: "#006838",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (error) {
+        console.error("Could not display the locker QR code:", error);
+        generatedQrCode.textContent = "QR unavailable";
+      }
     }
 
     window.onRecaptchaLoad = function () {
@@ -737,6 +826,8 @@
         showStatus(createStatus, "Complete the reCAPTCHA check before generating a PIN.", "error");
         return;
       }
+      generatedPinResult.hidden = true;
+      generatedQrCode.replaceChildren();
       const button = createForm.querySelector("button");
       button.disabled = true;
       showStatus(createStatus, "Reserving a PIN…");
@@ -776,6 +867,7 @@
         const fileMessage = file ? " Your file is encrypted and attached." : "";
         showStatus(createStatus, `Your PIN is ${reservationData.pin}. Keep it safe; it expires ${new Date(data.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${fileMessage}`, "success");
         document.querySelector("#pin").value = reservationData.pin;
+        void showGeneratedPin(reservationData.pin);
       } catch (error) {
         showStatus(createStatus, error.message || "Could not reach the locker. Please try again.", "error");
       } finally {
@@ -792,8 +884,14 @@
       button.disabled = true;
       result.classList.remove("visible");
       downloadAgain.hidden = true;
+      copyCodeButton.hidden = true;
+      if (copyResetTimer !== null) {
+        window.clearTimeout(copyResetTimer);
+        copyResetTimer = null;
+      }
+      copyCodeButton.textContent = "Copy Code";
       fileInfo.hidden = true;
-      document.querySelector("#result-code").hidden = true;
+      resultCode.hidden = true;
       retrievedPin = "";
       retrievedKey = null;
       retrievedFileMetadata = null;
@@ -826,9 +924,9 @@
         retrievedPin = pin;
         retrievedKey = key;
         retrievedFileMetadata = metadata;
-        const codeOutput = document.querySelector("#result-code");
-        codeOutput.textContent = decryptedCode;
-        codeOutput.hidden = !decryptedCode;
+        resultCode.textContent = decryptedCode;
+        resultCode.hidden = !decryptedCode;
+        copyCodeButton.hidden = !decryptedCode;
         if (metadata) {
           fileInfo.textContent = `Attached file: ${metadata.name}`;
           fileInfo.hidden = false;
@@ -843,6 +941,45 @@
         showStatus(retrieveStatus, error.message || "Could not reach the locker. Please try again.", "error");
       } finally {
         button.disabled = false;
+      }
+    });
+
+    copyCodeButton.addEventListener("click", async () => {
+      const code = resultCode.textContent;
+      try {
+        let copied = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(code);
+            copied = true;
+          } catch (error) {
+            console.warn("Clipboard API was unavailable; trying the browser fallback.", error);
+          }
+        }
+        if (!copied) {
+          const temporaryInput = document.createElement("textarea");
+          temporaryInput.value = code;
+          temporaryInput.setAttribute("readonly", "");
+          temporaryInput.style.position = "fixed";
+          temporaryInput.style.opacity = "0";
+          document.body.append(temporaryInput);
+          try {
+            temporaryInput.select();
+            copied = document.execCommand("copy");
+          } finally {
+            temporaryInput.remove();
+          }
+        }
+        if (!copied) throw new Error("Clipboard access was denied.");
+        copyCodeButton.textContent = "Copied!";
+        if (copyResetTimer !== null) window.clearTimeout(copyResetTimer);
+        copyResetTimer = window.setTimeout(() => {
+          copyCodeButton.textContent = "Copy Code";
+          copyResetTimer = null;
+        }, 2000);
+      } catch (error) {
+        console.error("Could not copy the decrypted code:", error);
+        showStatus(retrieveStatus, "Could not copy code. Please select and copy it manually.", "error");
       }
     });
 
@@ -914,6 +1051,12 @@
     document.querySelector("#pin").addEventListener("input", (event) => {
       event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
     });
+
+    const pinFromUrl = new URLSearchParams(window.location.search).get("pin");
+    if (pinFromUrl && /^\d{6}$/.test(pinFromUrl)) {
+      document.querySelector("#pin").value = pinFromUrl;
+      retrieveForm.requestSubmit();
+    }
   </script>
 </body>
 </html>
